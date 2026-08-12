@@ -1,0 +1,185 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
+import heroImage from "@/assets/nbs-hero-exploded.jpg.asset.json";
+import OrderSection from "@/components/OrderSection";
+
+export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { title: "NEW BARLEE SHOES NBS — Engineered Motion" },
+      {
+        name: "description",
+        content:
+          "NBS crafts high-performance athletic shoes. Scroll to watch the shoe disassemble and reveal every engineered layer.",
+      },
+      { property: "og:title", content: "NEW BARLEE SHOES NBS — Engineered Motion" },
+      {
+        property: "og:description",
+        content:
+          "Scroll-driven 3D reveal of the NBS signature red runner. Precision layers, studio-grade craft.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: Index,
+});
+
+function useScrollOpen() {
+  const sectionRef = useRef<HTMLDivElement>(null);
+  const [progress, setProgress] = useState(0);
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+
+    let target = 0;
+    let current = 0;
+    let raf = 0;
+
+    const onScroll = () => {
+      const rect = section.getBoundingClientRect();
+      const total = section.offsetHeight - window.innerHeight;
+      // fully opened after ~55% of the scroll range, then it holds
+      const raw = total > 0 ? -rect.top / (total * 0.55) : 0;
+      const p = Math.min(1, Math.max(0, raw));
+      target = p;
+    };
+
+    const tick = () => {
+      current += (target - current) * 0.12;
+      if (Math.abs(target - current) < 0.0005) current = target;
+
+      // ease-out so the shoe opens smoothly
+      const eased = 1 - Math.pow(1 - current, 3);
+      setProgress(eased);
+      raf = requestAnimationFrame(tick);
+    };
+
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    raf = requestAnimationFrame(tick);
+
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, []);
+
+  return { sectionRef, progress };
+}
+
+const layers = [
+  { label: "Outsole", copy: "Carbon-lattice grip tuned for asphalt sprints." },
+  { label: "Midsole", copy: "Nitrogen foam core returning 82% of impact energy." },
+  { label: "Upper Mesh", copy: "Seamless engineered knit, breathable at 0.4mm." },
+  { label: "Lacing", copy: "Dynamic cable system that locks the midfoot." },
+];
+
+function Index() {
+  const { sectionRef, progress } = useScrollOpen();
+
+  return (
+    <main className="bg-background text-foreground">
+      <header className="fixed top-0 z-50 flex w-full items-center justify-between px-5 py-4 md:px-10">
+        <span className="text-sm font-black tracking-[0.35em] text-foreground">NBS</span>
+        <span className="hidden text-xs uppercase tracking-[0.3em] text-muted-foreground md:block">
+          New Barlee Shoes
+        </span>
+        <a
+          href="#order"
+          className="rounded-full bg-primary px-5 py-2 text-xs font-semibold uppercase tracking-widest text-primary-foreground shadow-glow transition-transform hover:scale-105"
+        >
+          Order now
+        </a>
+      </header>
+
+      {/* Scroll-driven hero */}
+      <section ref={sectionRef} className="relative h-[260vh]">
+
+        <div className="sticky top-0 flex h-screen flex-col items-center justify-center overflow-hidden bg-studio">
+          <img
+            src={heroImage.url}
+            alt="NEW BARLEE SHOES exploded view"
+            loading="eager"
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover will-change-transform"
+            style={{
+              transform: `scale(${1.15 - progress * 0.15}) translateY(${5 - progress * 5}%)`,
+              filter: `blur(${(1 - progress) * 4}px)`,
+              opacity: 0.75 + progress * 0.25,
+            }}
+          />
+          <div className="pointer-events-none absolute inset-0 bg-veil" />
+
+          <div className="relative z-10 px-6 text-center">
+            <p className="mb-4 text-[10px] uppercase tracking-[0.5em] text-muted-foreground">
+              Exploded · Engineered · Assembled
+            </p>
+            <h1
+              className="text-4xl font-black leading-[0.9] tracking-tight md:text-7xl"
+              style={{ opacity: 1 - progress * 1.4 }}
+            >
+              NEW BARLEE
+              <span className="block text-primary">SHOES</span>
+            </h1>
+            <p
+              className="mx-auto mt-5 max-w-sm text-sm text-muted-foreground"
+              style={{ opacity: 1 - progress * 2 }}
+            >
+              Scroll to open it up. Every engineered layer of the NBS runner,
+              revealed in motion.
+            </p>
+          </div>
+
+          <div className="absolute bottom-8 left-0 right-0 z-10 px-6">
+            <div className="mx-auto h-px w-full max-w-md bg-border">
+              <div
+                className="h-px bg-primary transition-[width] duration-100"
+                style={{ width: `${progress * 100}%` }}
+              />
+            </div>
+            <p className="mt-3 text-center text-[10px] uppercase tracking-[0.4em] text-muted-foreground">
+              {progress < 0.02 ? "Scroll to open" : `${Math.round(progress * 100)}% opened`}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-5xl px-6 py-24">
+        <h2 className="text-2xl font-black tracking-tight md:text-4xl">
+          Four layers. <span className="text-primary">One stride.</span>
+        </h2>
+        <div className="mt-10 grid gap-px overflow-hidden rounded-2xl bg-border md:grid-cols-2">
+          {layers.map((l) => (
+            <article key={l.label} className="bg-card p-7 transition-colors hover:bg-accent">
+              <h3 className="text-sm font-bold uppercase tracking-[0.25em] text-primary">
+                {l.label}
+              </h3>
+              <p className="mt-3 text-sm text-muted-foreground">{l.copy}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <OrderSection />
+
+      <section className="border-t border-border px-6 py-24 text-center">
+        <h2 className="text-3xl font-black tracking-tight md:text-5xl">
+          Built in the studio. Proven on the street.
+        </h2>
+        <a
+          href="#order"
+          className="mt-8 inline-block rounded-full bg-primary px-9 py-4 text-sm font-semibold uppercase tracking-widest text-primary-foreground shadow-glow transition-transform hover:scale-105"
+        >
+          Reserve your pair
+        </a>
+        <p className="mt-16 text-[10px] uppercase tracking-[0.4em] text-muted-foreground">
+          © NBS — New Barlee Shoes
+        </p>
+      </section>
+
+    </main>
+  );
+}
